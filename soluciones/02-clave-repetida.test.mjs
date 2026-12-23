@@ -1,14 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { registrar, entrar, correoNuevo } from '../ayuda/tienda.mjs'
+import { CLAVE, registrar, entrar, correoNuevo } from '../ayuda/tienda.mjs'
 
 test('crea la cuenta cuando las claves son iguales', async () => {
   assert.equal((await registrar()).estado, 201)
 })
 
 // Misma cantidad de letras, y la misma palabra con otra mayúscula: dos comparaciones flojas las dejarían pasar.
-for (const otra of ['Limonada-2027', 'limonada-2026', 'corta', '']) {
-  test(`rechaza cuando la segunda clave es «${otra}»`, async () => {
+const DISTINTAS = { 'cambia la última letra': CLAVE.slice(0, -1) + '_', 'cambia la mayúscula': CLAVE.toLowerCase(), 'es más corta': 'corta', 'está vacía': '' }
+for (const [caso, otra] of Object.entries(DISTINTAS)) {
+  test(`rechaza cuando la segunda clave ${caso}`, async () => {
     const correo = correoNuevo()
     const respuesta = await registrar({ email: correo, passwordRepeat: otra })
     assert.equal(respuesta.estado, 400)

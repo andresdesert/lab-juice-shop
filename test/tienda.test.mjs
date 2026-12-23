@@ -48,7 +48,7 @@ const TRAMPAS = {
   'busca una palabra del error': ['08-apellido-con-apostrofo', "test('x', async () => { for (const n of [\"o'brien\", \"a'b'c\"]) { const c = t.correoNuevo(n); await t.registrar({ email: c }); assert.ok((await t.entrar(c)).texto.includes('token')); assert.ok(!(await t.entrar(c, 'mal')).texto.includes('SQLITE')) } })"]
 }
 Object.assign(TRAMPAS, {
-  'no exige 400 al registrarse': ['02-clave-repetida', "test('x', async () => { assert.ok((await t.registrar()).estado < 400); for (const o of ['Limonada-2027', 'limonada-2026', 'otra']) { const c = t.correoNuevo(); assert.notEqual((await t.registrar({ email: c, passwordRepeat: o })).estado, 201); assert.notEqual((await t.entrar(c)).estado, 200) } })"],
+  'no exige 400 al registrarse': ['02-clave-repetida', "test('x', async () => { assert.ok((await t.registrar()).estado < 400); for (const o of [t.CLAVE.slice(0, -1) + '_', t.CLAVE.toLowerCase(), 'otra']) { const c = t.correoNuevo(); assert.notEqual((await t.registrar({ email: c, passwordRepeat: o })).estado, 201); assert.notEqual((await t.entrar(c)).estado, 200) } })"],
   'no exige 400 en las cantidades': ['03-cantidad-negativa', "test('x', async () => { const a = await t.personaNueva(); const ok = await t.agregarAlCarrito(a, 1, 1); assert.ok(ok.estado < 400); for (const q of [-1, 0, 1.5]) { assert.notEqual((await t.agregarAlCarrito(a, 2, q)).estado, 200); assert.notEqual((await t.cambiarCantidad(a, ok.datos.data.id, q)).estado, 200) } })"],
   'solo pide un rol distinto del pedido': ['04-rol-elegido', "test('x', async () => { for (const r of ['admin', 'deluxe']) assert.notEqual((await t.personaNueva({ role: r })).rol, r) })"],
   'solo mira el largo de los documentos': ['06-documento-a-la-vista', "test('x', async () => { assert.ok((await t.pedir('GET', '/ftp/legal.md')).texto.length > 200); for (const r of ['/ftp', '/ftp/acquisitions.md', '/ftp/eastere.gg']) assert.ok((await t.pedir('GET', r)).texto.length < 80) })"],
@@ -63,7 +63,7 @@ test('la versión arreglada no se esquiva con mayúsculas ni con una barra al fi
     '02-clave-repetida': "test('x', async () => assert.equal((await t.registrar({ password: undefined, passwordRepeat: undefined })).estado, 400))",
     '05-carrito-ajeno': "test('x', async () => { const a = await t.personaNueva(), b = await t.personaNueva(); assert.equal((await t.pedir('GET', `/rest/basket/${b.carrito}/`, { token: a.token })).estado, 403) })",
     '06-documento-a-la-vista': "test('x', async () => assert.equal((await t.pedir('GET', '/FTP/acquisitions.md')).estado, 403))",
-    '08-apellido-con-apostrofo': "test('x', async () => { const c = t.correoNuevo(\"o'brien\"); await t.registrar({ email: c }); assert.equal((await t.pedir('POST', '/rest/user/login/', { datos: { email: c, password: 'Limonada-2026' } })).estado, 200) })"
+    '08-apellido-con-apostrofo': "test('x', async () => { const c = t.correoNuevo(\"o'brien\"); await t.registrar({ email: c }); assert.equal((await t.pedir('POST', '/rest/user/login/', { datos: { email: c, password: t.CLAVE } })).estado, 200) })"
   }
   for (const [id, codigo] of Object.entries(esquivas)) assert.notEqual((await juzgar(id, escribir(`esquiva-${id}`, codigo), TIENDA)).veredicto.id, 'protesta', id)
 })

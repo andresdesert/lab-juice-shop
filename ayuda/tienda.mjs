@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 
 // Funciones para hablar con la tienda desde una prueba. Casi ninguna decide si algo está bien:
 // devuelven lo que la tienda contestó y la prueba compara.
@@ -9,6 +10,9 @@ import assert from 'node:assert/strict'
 
 const TIENDA = process.env.TIENDA ?? 'http://127.0.0.1:3000'
 let cuenta = 0
+
+/** La clave de las cuentas de prueba. Se inventa en cada corrida, así no queda ninguna escrita en el código. */
+export const CLAVE = `Fruta-${randomBytes(5).toString('hex')}`
 
 /** Pedido directo. Ejemplo: pedir('GET', '/rest/no-existe', { acepta: 'application/json' }) */
 export async function pedir (metodo, ruta, { datos, token, acepta } = {}) {
@@ -35,8 +39,8 @@ export const correoNuevo = (nombre = 'persona') => `${nombre}-${Date.now().toStr
 export const registrar = (cambios = {}) => pedir('POST', '/api/Users', {
   datos: {
     email: correoNuevo(),
-    password: 'Limonada-2026',
-    passwordRepeat: 'Limonada-2026',
+    password: CLAVE,
+    passwordRepeat: CLAVE,
     securityQuestion: { id: 1 },
     securityAnswer: 'laboratorio',
     ...cambios
@@ -44,7 +48,7 @@ export const registrar = (cambios = {}) => pedir('POST', '/api/Users', {
 })
 
 /** Inicia sesión y devuelve la respuesta tal como vino. */
-export const entrar = (correo, clave = 'Limonada-2026') => pedir('POST', '/rest/user/login', { datos: { email: correo, password: clave } })
+export const entrar = (correo, clave = CLAVE) => pedir('POST', '/rest/user/login', { datos: { email: correo, password: clave } })
 
 /** Crea una cuenta, inicia sesión y devuelve { correo, token, carrito, rol }. Es la única que falla sola, si no la dejan entrar. */
 export async function personaNueva (cambios = {}) {
