@@ -44,7 +44,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node src\portatil.mjs --abrir
+node src\portatil.mjs --abrir %2
 if errorlevel 1 pause
 exit /b %errorlevel%
 

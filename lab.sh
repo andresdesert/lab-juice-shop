@@ -19,7 +19,7 @@ case "${1:-abrir}" in
       elif command -v open >/dev/null 2>&1; then open "http://127.0.0.1:$PUERTO_PANEL" || true; fi
     elif command -v node >/dev/null 2>&1; then exec node src/portatil.mjs --abrir
     else echo "Hace falta Docker abierto, o Node.js 22, 24 o 26."; exit 1; fi ;;
-  node) exec node src/portatil.mjs --abrir ;;
+  node) shift; exec node src/portatil.mjs --abrir "$@" ;;
   cerrar) con_docker || sin_docker; docker compose down ;;
   estado) con_docker || sin_docker; docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}' ;;
   *) echo "Uso: ./lab.sh [abrir|cerrar|estado|node]"; exit 1 ;;

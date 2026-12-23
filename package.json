@@ -1,14 +1,14 @@
 {
   "name": "lab-juice-shop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Laboratorio en español sobre OWASP Juice Shop. Encontrás una falla, escribís una prueba y un juez comprueba si la atrapa.",
   "type": "module",
   "private": true,
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.2" },
   "scripts": {
     "start": "node src/portatil.mjs --abrir",
-    "test": "node --test test/unidad.test.mjs",
+    "test": "node --test test/unidad.test.mjs test/zip.test.mjs",
     "test:tienda": "node --test --test-concurrency=1 test/tienda.test.mjs"
   }
 }

@@ -9,6 +9,7 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { pathToFileURL } from 'node:url'
 import { RAIZ } from './juez.mjs'
+import { descomprimirZip } from './zip.mjs'
 import { abrirPanel } from './servidor.mjs'
 
 export const VERSION = '20.5.0'
@@ -43,14 +44,11 @@ export async function huellaDe (archivo) {
 
 const responde = async direccion => { try { return (await (await fetch(`${direccion}/rest/admin/application-version`, { signal: AbortSignal.timeout(2000) })).json()).version } catch { return undefined } }
 
-/** El tar de Windows no puede con dos nombres de archivo de este paquete. .NET sí, y viene con el sistema. */
+/** El tar de Windows no puede con dos nombres de archivo de este paquete, y PowerShell no puede con las rutas largas. */
 export function descomprimir (archivo, destino) {
-  if (process.platform !== 'win32') return spawnSync(process.platform === 'darwin' ? '/usr/bin/tar' : 'tar', ['-xf', archivo, '-C', destino])
-  const raiz = process.env.SystemRoot ?? 'C:\\Windows'
-  // Las rutas van por variables de entorno, así un nombre de carpeta raro no se lee como parte de la orden.
-  return spawnSync(join(raiz, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command',
-    "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($env:LAB_ZIP, $env:LAB_DESTINO)"],
-  { env: { SystemRoot: raiz, PATH: process.env.PATH ?? process.env.Path, TEMP: process.env.TEMP, LAB_ZIP: archivo, LAB_DESTINO: destino }, windowsHide: true })
+  if (process.platform === 'win32') { descomprimirZip(archivo, destino); return }
+  const hecho = spawnSync(process.platform === 'darwin' ? '/usr/bin/tar' : 'tar', ['-xf', archivo, '-C', destino])
+  if (hecho.status !== 0) throw new Error(hecho.stderr?.toString().trim().slice(0, 600) || hecho.error?.message || 'tar no pudo leer el archivo.')
 }
 
 async function preparar (carpeta) {
@@ -78,8 +76,7 @@ async function preparar (carpeta) {
   console.log('Descomprimiendo…')
   const armando = join(carpeta, 'armando')
   rmSync(armando, { recursive: true, force: true }); mkdirSync(armando)
-  const hecho = descomprimir(bajado, armando)
-  if (hecho.status !== 0) throw new Error(`No se pudo descomprimir.\n${hecho.stderr?.toString().trim().slice(0, 600) || hecho.error?.message || ''}`)
+  try { descomprimir(bajado, armando) } catch (error) { throw new Error(`No se pudo descomprimir.\n${error.message}`) }
   renameSync(join(armando, `juice-shop_${VERSION}`), destino)
   rmSync(armando, { recursive: true, force: true }); rmSync(bajado)
   return destino
