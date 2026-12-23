@@ -1,0 +1,46 @@
+# Los puertos se abren solo en esta computadora (127.0.0.1). No lo cambies por 0.0.0.0:
+# la tienda tiene fallas a propósito y cualquiera en tu red podría entrar.
+name: lab-juice-shop
+
+services:
+  tienda:
+    image: bkimminich/juice-shop:v20.5.0@sha256:c9fee339f833aafdcd7da115c9b99409f2766de5e2882f0267838efafbfedd09
+    ports: ["127.0.0.1:${PUERTO_TIENDA:-3000}:3000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/rest/admin/application-version').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  panel:
+    image: node:24.21.0-alpine3.24@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1
+    command: ["node", "src/servidor.mjs"]
+    working_dir: /lab
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    ports: ["127.0.0.1:${PUERTO_PANEL:-4000}:${PUERTO_PANEL:-4000}"]
+    environment:
+      TIENDA_URL: http://tienda:3000
+      TIENDA_PUBLICA: http://127.0.0.1:${PUERTO_TIENDA:-3000}
+      PUERTO_PANEL: ${PUERTO_PANEL:-4000}
+      PANEL_ESCUCHA: 0.0.0.0
+    volumes:
+      - .:/lab:ro
+      - ./mi-trabajo:/lab/mi-trabajo
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 128
+    depends_on:
+      tienda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PUERTO_PANEL + '/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
